@@ -6,7 +6,7 @@ Maintainers should also follow `MAINTAINING.md` for compatibility, contract sync
 
 ## Development Setup
 
-Use Node.js 20 or newer:
+Use Node.js 22.12 or newer for development.
 
 ```bash
 npm ci

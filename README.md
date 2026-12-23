@@ -86,7 +86,7 @@ npm run package
 
 ## Development
 
-Node.js 20.19 or newer is required for development; Node.js 22 is recommended.
+Development and packaging require Node.js 22.12 or newer. VS Code 1.90 remains the minimum editor version.
 
 ```bash
 npm ci
