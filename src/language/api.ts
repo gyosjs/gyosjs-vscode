@@ -10,7 +10,7 @@ const api = (name: string, signature: string, description: string, docs = 'api-r
 });
 
 export const GYOS_APIS: readonly RuntimeApiDefinition[] = [
-  api('scope', "Gyos.scope(name, definition)\nGyos.scope(element, definition)", 'Register a named scope or mount a definition on an element.'),
+  api('scope', "Gyos.scope(name, definition)\nGyos.scope(element, definition)", 'Register or mount a scope. In GyosJS 0.7.0+, the factory and onMount(ctx) receive ctx.signal (AbortSignal) for the current mount. Read it again in onMount after a persisted scope remounts.'),
   api('mount', 'Gyos.mount(element)', 'Mount the nearest GyosJS scope rooted at an element.'),
   api('mountAll', 'Gyos.mountAll(root?)', 'Mount all GyosJS scopes below a root.'),
   api('mountTree', 'Gyos.mountTree(root)', 'Mount a dynamically inserted GyosJS tree.'),

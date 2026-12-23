@@ -1,4 +1,9 @@
 <main g-scope="Page" g-outlet>
   <button @click="open = true">Open</button>
   <div *if="open" g-transition="fade">Content</div>
+  <form method="get" g-boost g-search g-target="#results">
+    <input name="q" type="search">
+    <button>Find</button>
+  </form>
+  <section id="results" aria-live="polite"></section>
 </main>

@@ -14,6 +14,7 @@ export interface TemplateIssue {
 
 export interface AnalyzeTemplateOptions {
   fullDocument?: boolean;
+  customSearch?: boolean;
 }
 
 const structuralNames = new Set(ALL_DEFINITIONS.filter(item => item.kind === 'structural').map(item => item.name));
@@ -251,6 +252,49 @@ function isPlausibleSelector(value: string): boolean {
   return Boolean(value.trim()) && !quote && square === 0 && round === 0 && !/[#.:>+~,]\s*$/.test(value);
 }
 
+// A failed eligibility check falls back to regular form submission. Only warn
+// about static evidence; layout, action path and live form ownership can be dynamic.
+export function searchIssues(element: ElementToken): TemplateIssue[] {
+  const search = getAttribute(element, 'g-search');
+  if (!search || element.ignored || element.tagName !== 'form') return [];
+  const issues: TemplateIssue[] = [];
+  const delay = decodeHtmlEntities(search.value ?? '').trim();
+  if (isLiteralValue(delay) && (!/^\d*$/.test(delay) || Number(delay) > 2147483647)) {
+    issues.push(issue(search, 'Use bare g-search for 350 ms or an integer from 0 to 2147483647 milliseconds.', 'invalid-search-delay', 'warning'));
+  }
+  if (!getAttribute(element, 'g-target') && !getAttribute(element, ':g-target')) {
+    issues.push(issue(search, 'g-search needs a separate g-target outside the form, such as #results.', 'missing-search-target', 'warning'));
+  }
+  const method = getAttribute(element, 'method');
+  if (method?.value && isLiteralValue(method.value) && decodeHtmlEntities(method.value).toLowerCase() !== 'get') {
+    issues.push(issue(method, 'g-search requires GET. This form will use regular submission.', 'invalid-search-method', 'warning'));
+  }
+  const action = getAttribute(element, 'action');
+  if (action?.value && isLiteralValue(action.value) && /[?#].+/.test(decodeHtmlEntities(action.value))) {
+    issues.push(issue(action, 'Use the current path without query or hash. Put fixed filters in hidden inputs.', 'invalid-search-action', 'warning'));
+  }
+  for (const name of ['g-form', 'g-submit', 'g-current-state', 'g-swap', 'novalidate', 'target', 'g-no-boost', 'g-static']) {
+    const conflict = getAttribute(element, name);
+    if (conflict) issues.push(issue(conflict, name + ' disables built-in g-search on this form.', 'conflicting-search-attribute', 'warning'));
+  }
+  const stack = [...element.children];
+  while (stack.length) {
+    const control = stack.pop()!;
+    if (control.ignored || control.tagName === 'form' || control.tagName === 'template') continue;
+    stack.push(...control.children);
+    if (!['input', 'select', 'textarea', 'button'].includes(control.tagName) || getAttribute(control, 'form')) continue;
+    const conflict = control.attributes.find(a => /^(?:g-model(?:\.|$)|g-validate$|form(?:action|method|target|enctype|novalidate)$)/i.test(a.name));
+    if (conflict) {
+      issues.push(issue(conflict, conflict.name + ' disables built-in g-search. Use a native search control.', 'conflicting-search-control', 'warning'));
+    }
+    const name = getAttribute(control, 'name');
+    if (control.tagName === 'button' && name?.value && isLiteralValue(name.value) && !getAttribute(control, 'disabled')) {
+      issues.push(issue(name, 'Use an unnamed button with g-search.', 'conflicting-search-control', 'warning'));
+    }
+  }
+  return issues;
+}
+
 function validateRouterElement(element: ElementToken, issues: TemplateIssue[]): void {
   const routerLink = getAttribute(element, 'g-router-link');
   const method = getAttribute(element, 'g-router-method');
@@ -284,7 +328,11 @@ export function analyzeTemplate(source: string, options: AnalyzeTemplateOptions 
   for (const element of scan.elements) {
     if (element.ignored) continue;
     validateStructure(element, scan.roots, issues);
-    for (const attribute of element.attributes) validateAttribute(element, attribute, issues);
+    for (const attribute of element.attributes) {
+      if (options.customSearch && attribute.name.toLowerCase() === 'g-search') continue;
+      validateAttribute(element, attribute, issues);
+    }
+    if (!options.customSearch) issues.push(...searchIssues(element));
     validateRouterElement(element, issues);
   }
 

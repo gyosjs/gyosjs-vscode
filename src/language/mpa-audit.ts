@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { getAttribute, type ElementToken } from './scanner';
+import { searchIssues } from './diagnostics';
 import { resolveStaticHtmlUri } from './intelligence';
 import type { IndexedFile, WorkspaceIndex } from './workspace-index';
 
@@ -25,8 +26,10 @@ function hasAncestorAttribute(element: ElementToken, name: string): boolean {
   return false;
 }
 
-function routerElements(file: IndexedFile): ElementToken[] {
-  return (file.scan?.elements ?? []).filter(element => element.attributes.some(attribute => ROUTER_ATTRIBUTES.has(attribute.name.toLowerCase())));
+function routerElements(file: IndexedFile, customSearch: boolean): ElementToken[] {
+  return (file.scan?.elements ?? []).filter(element => element.attributes.some(attribute =>
+    ROUTER_ATTRIBUTES.has(attribute.name.toLowerCase()) || (!customSearch && attribute.name.toLowerCase() === 'g-search')
+  ));
 }
 
 function report(output: vscode.OutputChannel, file: IndexedFile, element: ElementToken, message: string): void {
@@ -43,7 +46,7 @@ export async function runMpaAudit(index: WorkspaceIndex, output: vscode.OutputCh
 
   for (const file of index.allFiles()) {
     if (!file.scan) continue;
-    const related = routerElements(file);
+    const related = routerElements(file, index.hasCustomSearch);
     if (!related.length) continue;
     const hasBoost = file.scan.elements.some(element => Boolean(getAttribute(element, 'g-boost')));
     const outlets = file.scan.elements.filter(element => Boolean(getAttribute(element, 'g-outlet')));
@@ -57,6 +60,12 @@ export async function runMpaAudit(index: WorkspaceIndex, output: vscode.OutputCh
     }
 
     for (const element of file.scan.elements) {
+      if (!index.hasCustomSearch) {
+        for (const problem of searchIssues(element)) {
+          report(output, file, element, problem.message);
+          findings++;
+        }
+      }
       const routerLink = getAttribute(element, 'g-router-link');
       const href = getAttribute(element, 'href');
       const route = routerLink?.value ?? (hasAncestorAttribute(element, 'g-boost') ? href?.value : null);

@@ -2,6 +2,12 @@
 
 All notable changes to the GyosJS Visual Studio Code extension are documented here.
 
+## Unreleased
+
+- Use Node.js 22.12+, vsce 4 and ovsx 1.5 for development and publishing. VS Code 1.90 remains supported.
+- Prepare GyosJS 0.7.0 live search support with form completion, highlighting, hover, the gyos-search snippet and conservative fallback checks in diagnostics and the MPA audit. Respect indexed custom search directives.
+- Document the per-mount AbortSignal in the Gyos.scope hover.
+
 ## 0.3.1 - 2026-11-14
 
 ### Added

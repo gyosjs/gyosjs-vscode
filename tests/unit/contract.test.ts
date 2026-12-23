@@ -13,7 +13,7 @@ describe('GyosJS language contract', () => {
   it('keeps exact built-in names unique', () => {
     const names = ALL_DEFINITIONS.map(definition => definition.name);
     expect(new Set(names).size).toBe(names.length);
-    expect(GYOS_CONTRACT_VERSION).toBe('0.4');
+    expect(GYOS_CONTRACT_VERSION).toBe('0.7');
   });
 
   it('covers the GyosJS 0.3 CSP public surface', () => {
@@ -22,6 +22,17 @@ describe('GyosJS language contract', () => {
       docs: 'content-security-policy.md'
     });
     expect(GYOS_APIS.find(api => api.name === 'version')?.signature).toBe('Gyos.version');
+  });
+
+  it('offers optional millisecond delays only on search forms', () => {
+    const search = findDefinition('g-search');
+    expect(search).toMatchObject({ kind: 'router', tags: ['form'] });
+    expect(search?.valueRequired).toBeFalsy();
+    expect(search?.values).toBeUndefined();
+    expect(search?.description).toContain('350 ms');
+    expect(search?.description).toContain('0.7.0');
+    expect(search?.example).toContain('g-target="#results"');
+    expect(search?.docs).toContain('api-reference.md');
   });
 
   it('covers dynamic GyosJS attribute families', () => {

@@ -13,6 +13,9 @@ export class GyosHoverProvider implements vscode.HoverProvider {
     const hover = symbolHover(document, position, this.index);
     if (hover) return hover;
     if (!context || context.element.ignored) return null;
+    if (context.attribute.name.toLowerCase() === 'g-search' && this.index.hasCustomSearch) {
+      return new vscode.Hover('Workspace directive registered with Gyos.directive(\'search\', …). Go to Definition to inspect it.');
+    }
     const definition = findDefinition(context.attribute.name);
     if (!definition) return null;
 

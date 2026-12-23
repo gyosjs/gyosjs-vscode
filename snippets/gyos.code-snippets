@@ -82,6 +82,19 @@
       "</audio>"
     ]
   },
+  "GyosJS Live Search": {
+    "prefix": "gyos-search",
+    "description": "Same-path GET search with a separate results region (GyosJS 0.7.0+).",
+    "body": [
+      "<form method=\"get\" g-boost g-search=\"${2:350}\" g-target=\"#${1:results}\">",
+      "  <label>${3:Search} <input type=\"search\" name=\"${4:q}\"></label>",
+      "  <button type=\"submit\">$3</button>",
+      "</form>",
+      "<section id=\"$1\" aria-live=\"polite\">",
+      "  $0",
+      "</section>"
+    ]
+  },
   "GyosJS Reveal": {
     "prefix": "gyos-reveal",
     "description": "Reveal an element when it enters the viewport.",

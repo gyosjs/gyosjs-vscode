@@ -1,4 +1,4 @@
-export const GYOS_CONTRACT_VERSION = '0.4';
+export const GYOS_CONTRACT_VERSION = '0.7';
 export const DOCS_BASE = 'https://github.com/gyosjs/gyosjs/blob/main/docs/en';
 
 export type AttributeKind =
@@ -83,6 +83,10 @@ export const ROUTER_ATTRIBUTES = [
   definition('g-no-boost', 'router', 'Keep this element and subtree on native browser navigation.', '<a g-no-boost href="/download">Download</a>', 'mpa-boost-deep-dive.md#g-no-boost'),
   definition('g-outlet', 'router', 'Mark a target region that receives boosted HTML.', '<main id="app" g-outlet>...</main>', 'mpa-boost-deep-dive.md#g-outlet'),
   definition('g-target', 'router', 'Select a target in the current document for a partial swap.', '<a href="/profile" g-target="#sidebar">Profile</a>', 'mpa-boost-deep-dive.md#g-target', { valueRequired: true }),
+  definition('g-search', 'router',
+    'Live search (GyosJS 0.7.0+). Use a same-path GET form with g-boost on the form or body and a separate g-target. Text waits 350 ms by default. A single select or submit searches immediately.',
+    '<form method="get" g-boost g-search="350" g-target="#results">\n  <input type="search" name="q">\n  <button>Search</button>\n</form>\n<section id="results" aria-live="polite"></section>',
+    'api-reference.md#live-search-with-g-search-unreleased', { tags: ['form'], syntax: 'g-search | g-search="350"' }),
   definition('g-swap', 'router', 'Choose how incoming HTML is applied to the selected target.', '<button g-swap="append">More</button>', 'mpa-boost-deep-dive.md#g-swap', { values: ['inner', 'replace', 'append', 'prepend', 'morph'], valueRequired: true }),
   definition('g-preload', 'router', 'Preload an eligible GET link on mouseover.', '<a href="/posts" g-preload>Posts</a>', 'mpa-boost-deep-dive.md#g-preload'),
   definition('g-snapshot', 'router', 'Cache incoming HTML for history restoration.', '<main g-outlet g-snapshot>...</main>', 'mpa-boost-deep-dive.md#g-snapshot'),
