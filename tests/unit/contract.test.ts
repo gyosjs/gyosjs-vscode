@@ -5,6 +5,7 @@ import {
   GYOS_CONTRACT_VERSION,
   TRANSITIONS,
   VALIDATORS,
+  documentationUrl,
   findDefinition
 } from '../../src/language/contract';
 import { GYOS_APIS } from '../../src/language/api';
@@ -32,7 +33,8 @@ describe('GyosJS language contract', () => {
     expect(search?.description).toContain('350 ms');
     expect(search?.description).toContain('0.7.0');
     expect(search?.example).toContain('g-target="#results"');
-    expect(search?.docs).toContain('api-reference.md');
+    expect(documentationUrl(search!)).toBe('https://gyosjs.dev/api/g-search');
+    expect(documentationUrl(findDefinition('g-target')!)).toContain('/docs/en/mpa-boost-deep-dive.md#g-target');
   });
 
   it('covers dynamic GyosJS attribute families', () => {

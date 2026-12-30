@@ -16,6 +16,28 @@ async function waitForWarning(document: vscode.TextDocument, expected: boolean) 
   throw new Error('Expected invalid-search-delay to be ' + expected);
 }
 
+async function checkSearchForm(language: 'html' | 'php' | 'blade-file') {
+  const content = '<form g-boost g-search="300ms" g-target=".list"></form>';
+  const example = language === 'blade-file'
+    ? await vscode.workspace.openTextDocument(vscode.Uri.parse('untitled:/live-search.blade.php'))
+    : await vscode.workspace.openTextDocument({ language, content });
+  if (language === 'blade-file') {
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(example.uri, new vscode.Position(0, 0), content);
+    if (!await vscode.workspace.applyEdit(edit)) throw new Error('Could not populate Blade search fixture');
+  }
+  await vscode.window.showTextDocument(example);
+  const hover = await vscode.commands.executeCommand<vscode.Hover[]>(
+    'vscode.executeHoverProvider', example.uri, new vscode.Position(0, 17)
+  );
+  const text = hover.flatMap(item => item.contents.map(content => typeof content === 'string' ? content : content.value)).join(' ');
+  if (!text.includes('350 ms') || !text.includes('https://gyosjs.dev/api/g-search')) {
+    throw new Error(language + ' missing g-search hover or guide: ' + text.slice(0, 500));
+  }
+  await waitForWarning(example, true);
+  return example;
+}
+
 export async function checkLiveSearch(): Promise<void> {
   const form = await vscode.workspace.openTextDocument({language: 'html', content: '<form ></form>'});
   const input = await vscode.workspace.openTextDocument({language: 'html', content: '<input >'});
@@ -23,15 +45,9 @@ export async function checkLiveSearch(): Promise<void> {
   if (items.length !== 1 || items[0].insertText !== 'g-search') throw new Error('Expected a bare g-search completion');
   if ((await completions(input)).length) throw new Error('Built-in g-search offered on an input');
 
-  const example = await vscode.workspace.openTextDocument({
-    language: 'html', content: '<form g-boost g-search="300ms" g-target=".list"></form>'
-  });
-  const hover = await vscode.commands.executeCommand<vscode.Hover[]>(
-    'vscode.executeHoverProvider', example.uri, new vscode.Position(0, 17)
-  );
-  const text = hover.flatMap(item => item.contents.map(content => typeof content === 'string' ? content : content.value)).join(' ');
-  if (!text.includes('350 ms')) throw new Error('Missing g-search hover: ' + text.slice(0, 500));
-  await waitForWarning(example, true);
+  await checkSearchForm('php');
+  await checkSearchForm('blade-file');
+  const example = await checkSearchForm('html');
 
   // Indexing a registration must update diagnostics in previously opened files.
   const registration = await vscode.workspace.openTextDocument({

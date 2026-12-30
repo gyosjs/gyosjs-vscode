@@ -269,6 +269,10 @@ export function searchIssues(element: ElementToken): TemplateIssue[] {
   if (method?.value && isLiteralValue(method.value) && decodeHtmlEntities(method.value).toLowerCase() !== 'get') {
     issues.push(issue(method, 'g-search requires GET. This form will use regular submission.', 'invalid-search-method', 'warning'));
   }
+  const encoding = getAttribute(element, 'enctype');
+  if (encoding?.value && !getAttribute(element, ':enctype') && decodeHtmlEntities(encoding.value).toLowerCase() === 'text/plain') {
+    issues.push(issue(encoding, 'Remove enctype="text/plain" to enable built-in g-search.', 'conflicting-search-attribute', 'warning'));
+  }
   const action = getAttribute(element, 'action');
   if (action?.value && isLiteralValue(action.value) && /[?#].+/.test(decodeHtmlEntities(action.value))) {
     issues.push(issue(action, 'Use the current path without query or hash. Put fixed filters in hidden inputs.', 'invalid-search-action', 'warning'));
@@ -286,6 +290,11 @@ export function searchIssues(element: ElementToken): TemplateIssue[] {
     const conflict = control.attributes.find(a => /^(?:g-model(?:\.|$)|g-validate$|form(?:action|method|target|enctype|novalidate)$)/i.test(a.name));
     if (conflict) {
       issues.push(issue(conflict, conflict.name + ' disables built-in g-search. Use a native search control.', 'conflicting-search-control', 'warning'));
+      continue;
+    }
+    const type = getAttribute(control, 'type');
+    if (control.tagName === 'input' && type?.value && !getAttribute(control, ':type') && /^(file|image)$/i.test(decodeHtmlEntities(type.value))) {
+      issues.push(issue(type, 'File and image inputs disable built-in g-search, even when unnamed.', 'conflicting-search-control', 'warning'));
     }
     const name = getAttribute(control, 'name');
     if (control.tagName === 'button' && name?.value && isLiteralValue(name.value) && !getAttribute(control, 'disabled')) {

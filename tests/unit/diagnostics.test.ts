@@ -35,6 +35,20 @@ describe('conservative template diagnostics', () => {
     expect(analyzeTemplate('<input g-search="term"><form g-search="custom"></form>', { customSearch: true })).toEqual([]);
   });
 
+  it('warns for static search encodings and file or image inputs only when known', () => {
+    const form = (controls: string, attrs = '') =>
+      `<form g-search g-target=".list" ${attrs}><input name="q">${controls}</form>`;
+    expect(codes(form('', 'enctype="TEXT/PLAIN"'))).toEqual(['conflicting-search-attribute']);
+    for (const type of ['file', 'IMAGE']) {
+      const html = form(`<input type="${type}">`);
+      expect(codes(html)).toEqual(['conflicting-search-control']);
+      expect(analyzeTemplate(html, { customSearch: true })).toEqual([]);
+    }
+    expect(codes(form('<input type="{{ $type }}">', 'enctype="<?= $encoding ?>"'))).toEqual([]);
+    expect(codes(form('<input type="file" :type="kind">', 'enctype="text/plain" :enctype="encoding"'))).toEqual([]);
+    expect(codes(form('<template><input type="file"></template><input type="file" form="other">'))).toEqual([]);
+  });
+
   it('accepts representative valid GyosJS templates', () => {
     const source = `<body g-boost>
       <main g-scope="Page" g-outlet>

@@ -86,7 +86,7 @@ export const ROUTER_ATTRIBUTES = [
   definition('g-search', 'router',
     'Live search (GyosJS 0.7.0+). Use a same-path GET form with g-boost on the form or body and a separate g-target. Text waits 350 ms by default. A single select or submit searches immediately.',
     '<form method="get" g-boost g-search="350" g-target="#results">\n  <input type="search" name="q">\n  <button>Search</button>\n</form>\n<section id="results" aria-live="polite"></section>',
-    'api-reference.md#live-search-with-g-search-unreleased', { tags: ['form'], syntax: 'g-search | g-search="350"' }),
+    'https://gyosjs.dev/api/g-search', { tags: ['form'], syntax: 'g-search | g-search="350"' }),
   definition('g-swap', 'router', 'Choose how incoming HTML is applied to the selected target.', '<button g-swap="append">More</button>', 'mpa-boost-deep-dive.md#g-swap', { values: ['inner', 'replace', 'append', 'prepend', 'morph'], valueRequired: true }),
   definition('g-preload', 'router', 'Preload an eligible GET link on mouseover.', '<a href="/posts" g-preload>Posts</a>', 'mpa-boost-deep-dive.md#g-preload'),
   definition('g-snapshot', 'router', 'Cache incoming HTML for history restoration.', '<main g-outlet g-snapshot>...</main>', 'mpa-boost-deep-dive.md#g-snapshot'),
@@ -125,7 +125,7 @@ export const ALL_DEFINITIONS: readonly AttributeDefinition[] = [
 const exactDefinitions = new Map(ALL_DEFINITIONS.map(item => [item.name, item]));
 
 export function documentationUrl(definition: AttributeDefinition): string {
-  return `${DOCS_BASE}/${definition.docs}`;
+  return definition.docs.startsWith('https://') ? definition.docs : `${DOCS_BASE}/${definition.docs}`;
 }
 
 export function findDefinition(attributeName: string): AttributeDefinition | undefined {
