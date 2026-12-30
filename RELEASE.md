@@ -11,7 +11,7 @@ This repository publishes the official `gyosjs.gyosjs` extension to the Visual S
 ## Prepare A Version
 
 1. Synchronize `src/language/contract.ts` with the released `gyosjs/gyosjs` runtime and its English API reference.
-2. Run `npm audit`, `npm run test:integration`, `npm run test:web`, and `npm run package` from a clean checkout using Node.js 20.
+2. Run `npm audit`, `npm run test:integration`, `npm run test:web`, and `npm run package` from a clean checkout using Node.js 22.12 or newer.
 3. Install the generated VSIX in desktop VS Code and smoke-test HTML, PHP, and a Blade file.
 4. Update `version` in `package.json` and `package-lock.json` together.
 5. Replace `Unreleased` in `CHANGELOG.md` with the release date.

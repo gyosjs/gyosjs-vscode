@@ -2,6 +2,13 @@
 
 All notable changes to the GyosJS Visual Studio Code extension are documented here.
 
+## 0.4.0 - 2026-12-30
+
+- Add GyosJS 0.7.0 live search support with form completion, highlighting, hover help and the `gyos-search` snippet.
+- Warn when static form attributes or controls disable live search. Both editor diagnostics and the MPA audit respect indexed custom `search` directives.
+- Explain the per-mount `ctx.signal` in the `Gyos.scope` hover and link to its lifecycle guide.
+- Update development and packaging tools to Node.js 22.12+, vsce 4 and ovsx 1.5. VS Code 1.90 remains supported.
+
 ## 0.3.1 - 2026-11-14
 
 ### Added

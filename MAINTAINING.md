@@ -28,6 +28,10 @@ Do not diagnose an extension point merely because its name is absent from the bu
 - For MPA audit reports, include trigger markup, route shape, target/outlet, swap, and expected history behavior.
 - Confirm runtime behavior before changing editor diagnostics. Runtime bugs belong in `gyosjs/gyosjs`.
 
+## Packaging toolchain
+
+Use Node.js 22.12 or later for vsce 4 and ovsx. The minimatch override is scoped to vsce to avoid advisories in its 10.x dependency. Remove it when vsce accepts a patched release directly. Compare the packaged file list with the previous VSIX after changing these tools.
+
 ## Release Checklist
 
 1. Update the extension version and release notes.

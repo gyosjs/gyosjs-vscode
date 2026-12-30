@@ -51,6 +51,12 @@ describe('extension manifest assets', () => {
 
     expect(byPrefix.get('gyos-form')).toContain('$invalid()');
     expect(byPrefix.get('gyos-form')).not.toContain('g-no-boost');
+    const search = byPrefix.get('gyos-search')!;
+    expect(search).toContain('g-search');
+    expect(search).toContain('method="get"');
+    expect(search).toContain('g-boost');
+    expect(search).toContain('id="$1"');
+    expect(search).toContain('g-target="#${1:results}"');
     expect(byPrefix.get('gyos-reveal')).toContain('g-reveal');
     expect(byPrefix.get('gyos-csp-cdn')).toContain('gyos.csp.auto.min.js');
     expect(byPrefix.get('gyos-csp-cdn')).toContain('gyos.css');

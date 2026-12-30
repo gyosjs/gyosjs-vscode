@@ -1,6 +1,7 @@
 import * as assert from 'node:assert/strict';
 import * as vscode from 'vscode';
 import { checkFormattingDiagnostics } from '../shared/formatting';
+import { checkLiveSearch } from '../shared/live-search';
 import { indexSource } from '../../src/language/workspace-index';
 import { WorkspaceIndex } from '../../src/language/workspace-index';
 import { GyosDefinitionProvider, GyosSemanticTokensProvider } from '../../src/language/intelligence';
@@ -192,4 +193,5 @@ export async function run(): Promise<void> {
   const diagnostics = vscode.languages.getDiagnostics(document.uri);
   assert.ok(diagnostics.some(item => item.code === 'invalid-model-modifier'));
   await checkFormattingDiagnostics();
+  await checkLiveSearch();
 }

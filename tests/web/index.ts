@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { checkFormattingDiagnostics } from '../shared/formatting';
+import { checkLiveSearch } from '../shared/live-search';
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -19,4 +20,5 @@ export async function run(): Promise<void> {
   );
   assert(completions.items.some(item => item.label === 'g-outlet'), 'Web completion provider did not activate');
   await checkFormattingDiagnostics();
+  await checkLiveSearch();
 }

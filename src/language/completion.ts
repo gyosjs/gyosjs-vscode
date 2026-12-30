@@ -122,6 +122,7 @@ export class GyosCompletionProvider implements vscode.CompletionItemProvider {
 
     const existing = new Set(element.attributes.map(attribute => attribute.name.toLowerCase()));
     const items = ALL_DEFINITIONS
+      .filter(definition => definition.name !== 'g-search' || !this.index.hasCustomSearch)
       .filter(definition => !definition.tags || definition.tags.includes(element.tagName))
       .map(definition => attributeCompletion(definition, existing, attributeRange))
       .filter((item): item is vscode.CompletionItem => item !== null);
@@ -134,7 +135,9 @@ export class GyosCompletionProvider implements vscode.CompletionItemProvider {
     }
     for (const directive of this.index.symbols('directive')) {
       const name = `g-${directive.name}`;
-      if (!existing.has(name)) items.push(dynamicAttributeCompletion(name, 'GyosJS custom directive', `${name}="$1"`, attributeRange));
+      if (existing.has(name)) continue;
+      existing.add(name);
+      items.push(dynamicAttributeCompletion(name, 'GyosJS custom directive', `${name}="$1"`, attributeRange));
     }
     for (const event of new Set(this.index.symbols('event').map(symbol => symbol.name))) {
       const name = `g-on:${event}`;

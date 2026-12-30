@@ -30,13 +30,13 @@ export function activate(context: vscode.ExtensionContext): void {
     const source = supported ? document.getText() : '';
     const hasGyos = supported && hasGyosSourceHint(document.fileName, source, true);
     if (hasGyos) void index.initialize();
+    if (hasGyos || (supported && index.file(document.uri))) index.updateDocument(document);
     if (!supported || !diagnosticsEnabled(document) || !hasGyos) {
       diagnostics.delete(document.uri);
       return;
     }
-    index.updateDocument(document);
     const fullDocument = ['html', 'htm'].some(extension => document.fileName.toLowerCase().endsWith(`.${extension}`));
-    const issues = analyzeTemplate(source, { fullDocument });
+    const issues = analyzeTemplate(source, { fullDocument, customSearch: index.hasCustomSearch });
     const items = issues.map(item => new vscode.Diagnostic(
       new vscode.Range(document.positionAt(item.start), document.positionAt(item.end)),
       item.message,
@@ -69,6 +69,11 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.languages.registerDefinitionProvider(GYOS_DOCUMENT_SELECTOR, new GyosDefinitionProvider(index)),
     vscode.languages.registerReferenceProvider(GYOS_DOCUMENT_SELECTOR, new GyosReferenceProvider(index)),
     vscode.languages.registerDocumentSemanticTokensProvider(GYOS_DOCUMENT_SELECTOR, new GyosSemanticTokensProvider(index), SEMANTIC_LEGEND),
+    index.onDidChangeSearch(() => {
+      for (const document of vscode.workspace.textDocuments) {
+        if (isSupportedDocument(document) && /\bg-search\b/i.test(document.getText())) scheduleDiagnostics(document);
+      }
+    }),
     vscode.workspace.onDidOpenTextDocument(updateDiagnostics),
     vscode.workspace.onDidChangeTextDocument(event => scheduleDiagnostics(event.document)),
     vscode.workspace.onDidSaveTextDocument(updateDiagnostics),
@@ -78,6 +83,7 @@ export function activate(context: vscode.ExtensionContext): void {
       if (timer) clearTimeout(timer);
       timers.delete(key);
       diagnostics.delete(document.uri);
+      if (document.isUntitled) index.remove(document.uri);
     }),
     vscode.workspace.onDidChangeConfiguration(event => {
       if (event.affectsConfiguration('gyosjs.diagnostics.enabled')) {

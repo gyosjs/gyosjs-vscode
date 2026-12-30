@@ -175,6 +175,28 @@ export function indexSource(uri: vscode.Uri, source: string): IndexedFile {
 export class WorkspaceIndex implements vscode.Disposable {
   private readonly files = new Map<string, IndexedFile>();
   private readonly disposables: vscode.Disposable[] = [];
+  private readonly searchRegistrations = new Set<string>();
+  private readonly searchChanged = new vscode.EventEmitter<void>();
+  readonly onDidChangeSearch = this.searchChanged.event;
+
+  get hasCustomSearch(): boolean {
+    return this.searchRegistrations.size > 0;
+  }
+
+  // Gyos.directive('search', ...) takes precedence over the built-in router.
+  // Revisit open forms only when the workspace changes between those two modes.
+  private record(key: string, file?: IndexedFile): void {
+    const previous = this.hasCustomSearch;
+    if (file) this.files.set(key, file);
+    else this.files.delete(key);
+    if (file?.symbols.some(s => s.kind === 'directive' && s.name === 'search' && s.role !== 'reference')) {
+      this.searchRegistrations.add(key);
+    } else {
+      this.searchRegistrations.delete(key);
+    }
+    if (previous !== this.hasCustomSearch) this.searchChanged.fire();
+  }
+
   private initialized = false;
   private initialization: Promise<void> | null = null;
   private scanRevision = 0;
@@ -232,7 +254,7 @@ export class WorkspaceIndex implements vscode.Disposable {
     const indexed = excluded || tooLarge
       ? skippedFile(document.uri, excluded ? 'excluded' : 'too-large', document.version)
       : { ...indexSource(document.uri, source), version: document.version };
-    this.files.set(key, indexed);
+    this.record(key, indexed);
     return indexed;
   }
 
@@ -250,19 +272,23 @@ export class WorkspaceIndex implements vscode.Disposable {
         return;
       }
       const bytes = await vscode.workspace.fs.readFile(uri);
-      this.files.set(uri.toString(), indexSource(uri, new TextDecoder().decode(bytes)));
+      this.record(uri.toString(), indexSource(uri, new TextDecoder().decode(bytes)));
     } catch {
       this.remove(uri);
     }
   }
 
   remove(uri: vscode.Uri): void {
-    this.files.delete(uri.toString());
+    this.record(uri.toString());
   }
 
   clear(): void {
     this.scanRevision++;
     this.files.clear();
+    if (this.hasCustomSearch) {
+      this.searchRegistrations.clear();
+      this.searchChanged.fire();
+    }
   }
 
   async rebuild(): Promise<void> {
@@ -305,6 +331,8 @@ export class WorkspaceIndex implements vscode.Disposable {
     this.initialization = null;
     for (const disposable of this.disposables) disposable.dispose();
     this.disposables.length = 0;
+    this.searchChanged.dispose();
+    this.searchRegistrations.clear();
     this.files.clear();
   }
 }

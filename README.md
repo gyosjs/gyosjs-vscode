@@ -59,6 +59,22 @@ Extension `0.3.x` tracks GyosJS `0.4.x`, including `g-boost-errors`, `g-head-per
 
 The standard and CSP builds use the same template attributes, so highlighting, completion, hover, and navigation work for both. The CSP build intentionally accepts a smaller expression language. The extension does not execute expressions or attempt full CSP-expression validation; use the CSP compatibility table in the GyosJS documentation when authoring strict-CSP templates.
 
+### Live search and scope cleanup in GyosJS 0.7.0+
+
+Type `gyos-search` in HTML or PHP to insert a [live search form](https://gyosjs.dev/api/g-search). The first tab stop sets the target ID in both places. Leave the action out to use the current path. Return the same results wrapper from the server, even for an empty list.
+
+```html
+<form method="get" g-boost g-search g-target="#results">
+  <input type="search" name="q" aria-label="Search products">
+  <button>Search</button>
+</form>
+<section id="results" aria-live="polite"></section>
+```
+
+Bare `g-search` waits 350 ms after typing. Use a non-negative integer in milliseconds to change the delay. A single select or submit runs immediately. Warnings cover static fallback cases. Server-rendered values and registrations loaded dynamically may require a runtime check. An indexed `Gyos.directive('search', ...)` takes priority across the workspace.
+
+Hover over `Gyos.scope` for guidance on [`ctx.signal`](https://gyosjs.dev/api/ctx-signal). Pass it to `fetch` or `addEventListener` to cancel work when the scope unmounts. Read the fresh signal in `onMount(ctx)` each time a persisted scope remounts.
+
 ## Commands And Settings
 
 Open the Command Palette and run:
@@ -86,7 +102,7 @@ npm run package
 
 ## Development
 
-Node.js 20.19 or newer is required for development; Node.js 22 is recommended.
+Development and packaging require Node.js 22.12 or newer. VS Code 1.90 remains the minimum editor version.
 
 ```bash
 npm ci

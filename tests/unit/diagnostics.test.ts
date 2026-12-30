@@ -12,6 +12,43 @@ describe('conservative template diagnostics', () => {
       <button>Save</button></form><a href="/items?page=2" g-swap="append" g-router-remove>More</a></main></body>`;
     expect(analyzeTemplate(source)).toEqual([]);
   });
+  it('accepts bare, numeric and server-rendered search delays without inventing enum values', () => {
+    for (const delay of ['', '="0"', '=" 017 "', '="2147483647"', '="{{ $ms }}"', '="<?= $ms ?>"']) {
+      expect(codes('<body g-boost><form g-search' + delay + ' g-target="#results"><input name="q"></form><section id="results"></section></body>')).toEqual([]);
+    }
+    expect(analyzeTemplate('<form g-search g-target="{{ $selector }}" method="{{ $verb }}" action="{{ route(\'find\') }}"></form>', {fullDocument: false})).toEqual([]);
+  });
+
+  it('warns on literal search fallbacks without rejecting normal submissions', () => {
+    for (const delay of ['-1', '30s', '2.5', '2147483648']) {
+      const issues = analyzeTemplate('<form g-search="' + delay + '" g-target=".results"></form>');
+      expect(issues).toMatchObject([{code: 'invalid-search-delay', severity: 'warning'}]);
+    }
+    expect(codes('<form g-search></form>')).toContain('missing-search-target');
+    expect(codes('<form g-search g-target=".list" method="post"></form>')).toContain('invalid-search-method');
+    expect(codes('<form g-search g-target=".list" action="/items?x=1"></form>')).toContain('invalid-search-action');
+    expect(codes('<form g-search g-target=".list" g-swap="morph"></form>')).toContain('conflicting-search-attribute');
+    expect(codes('<form g-search g-target=".list"><input g-model.trim="query"></form>')).toContain('conflicting-search-control');
+    expect(codes('<form g-search g-target=".list"><button name="op">Find</button></form>')).toContain('conflicting-search-control');
+    expect(codes('<input g-search>')).toContain('invalid-element');
+    expect(codes('<form g-ignore g-search="bad"></form>')).toEqual([]);
+    expect(analyzeTemplate('<input g-search="term"><form g-search="custom"></form>', { customSearch: true })).toEqual([]);
+  });
+
+  it('warns for static search encodings and file or image inputs only when known', () => {
+    const form = (controls: string, attrs = '') =>
+      `<form g-search g-target=".list" ${attrs}><input name="q">${controls}</form>`;
+    expect(codes(form('', 'enctype="TEXT/PLAIN"'))).toEqual(['conflicting-search-attribute']);
+    for (const type of ['file', 'IMAGE']) {
+      const html = form(`<input type="${type}">`);
+      expect(codes(html)).toEqual(['conflicting-search-control']);
+      expect(analyzeTemplate(html, { customSearch: true })).toEqual([]);
+    }
+    expect(codes(form('<input type="{{ $type }}">', 'enctype="<?= $encoding ?>"'))).toEqual([]);
+    expect(codes(form('<input type="file" :type="kind">', 'enctype="text/plain" :enctype="encoding"'))).toEqual([]);
+    expect(codes(form('<template><input type="file"></template><input type="file" form="other">'))).toEqual([]);
+  });
+
   it('accepts representative valid GyosJS templates', () => {
     const source = `<body g-boost>
       <main g-scope="Page" g-outlet>
